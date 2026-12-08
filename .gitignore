@@ -1,0 +1,13 @@
+# Environment & Secrets
+.env
+config/db_config.local.json
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & Logs
+vendor/
+*.log
