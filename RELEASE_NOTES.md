@@ -15,4 +15,4 @@
 ---
 
 ## `v1.1.0` (Planned Post-Baseline Change Releases)
-- Pending execution of Change Requests `CR-001` through `CR-004` via Controlled (`staging`) and Static (`main`) release promotion.
+- CR-003: Added a composite index on `bookings(lane_id, booking_date, status)` to support booking searches.

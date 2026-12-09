@@ -33,6 +33,7 @@ try {
         description TEXT,
         status ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_bookings_lane_date_status (lane_id, booking_date, status),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (lane_id) REFERENCES lanes(id) ON DELETE CASCADE
     )");
