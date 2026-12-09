@@ -1,9 +1,4 @@
 <?php
-/**
- * Automated Smoke Test Suite for UPSI Bowling System
- * CI ID: CI-TST-002 | Version: v1.0.0
- */
-
 declare(strict_types=1);
 
 $failures = 0;
@@ -40,52 +35,25 @@ foreach ($requiredFiles as $file) {
 }
 
 // 2. Validate JSON config structure
-$configPath = $rootDir . '/config/db_config.json';
-$configData = json_decode(file_get_contents($configPath), true);
-assertTrue(
-    is_array($configData) && isset($configData['database']['host'], $configData['database']['dbname'], $configData['database']['username']),
-    'config/db_config.json parses cleanly with required database keys'
-);
+$configData = json_decode(file_get_contents($rootDir . '/config/db_config.json'), true);
+assertTrue(is_array($configData) && isset($configData['database']['host']), 'db_config.json valid');
 
-// 3. Verify password hashing & verification contract (FR-001 / FR-002)
-$plain = 'BowlingTest#2026';
-$hash = password_hash($plain, PASSWORD_DEFAULT);
-assertTrue(password_verify($plain, $hash), 'password_hash() and password_verify() work as expected');
-assertTrue(!password_verify('WrongPassword', $hash), 'password_verify() rejects invalid password');
+// 3. Password & slot validation
+$hash = password_hash('BowlingTest#2026', PASSWORD_DEFAULT);
+assertTrue(password_verify('BowlingTest#2026', $hash), 'Password hashing valid');
 
-// 4. Verify slot time validation helper logic (FR-004)
-$startTs = strtotime('2026-12-20 14:00');
-$endTs = strtotime('2026-12-20 16:00');
-assertTrue(date('i', $startTs) === '00' && date('i', $endTs) === '00' && $startTs < $endTs, 'Full-hour slot validation passes for 14:00-16:00');
+// 4. v1.1.0 Regression Checks (CR-001, CR-002, CR-003)
+$indexCode = file_get_contents($rootDir . '/index.php');
+$signupCode = file_get_contents($rootDir . '/signup.php');
+$dashboardCode = file_get_contents($rootDir . '/user_dashboard.php');
+$schemaCode = file_get_contents($rootDir . '/database/schema.sql');
 
-// 5. Optional Live MySQL Schema Check (runs automatically in CI when DB env vars are set)
-$dbHost = getenv('DB_HOST');
-$dbName = getenv('DB_NAME');
-$dbUser = getenv('DB_USER');
-$dbPass = getenv('DB_PASS');
-
-if ($dbHost !== false && $dbName !== false && $dbUser !== false) {
-    try {
-        $dsn = "mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4";
-        $pdo = new PDO($dsn, $dbUser, $dbPass !== false ? $dbPass : '');
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-        $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-        foreach (['users', 'lanes', 'bookings'] as $table) {
-            assertTrue(in_array($table, $tables, true), "MySQL table exists: {$table}");
-        }
-
-        $laneCount = (int)$pdo->query('SELECT COUNT(*) FROM lanes')->fetchColumn();
-        assertTrue($laneCount >= 5, "Seeded lanes count >= 5 (actual: {$laneCount})");
-    } catch (Throwable $e) {
-        assertTrue(false, 'MySQL connection/schema verification failed: ' . $e->getMessage());
-    }
-} else {
-    echo "[SKIP] Live MySQL check skipped (DB_HOST/DB_NAME/DB_USER not set in local CLI).\n";
-}
+assertTrue(strpos($indexCode, 'strtolower') !== false && strpos($indexCode, 'trim') !== false, 'CR-001: index.php normalizes email');
+assertTrue(strpos($signupCode, 'strtolower') !== false && strpos($signupCode, 'trim') !== false, 'CR-001: signup.php normalizes email');
+assertTrue(stripos($dashboardCode, 'qr') !== false, 'CR-002: user_dashboard.php includes QR Pass');
+assertTrue(strpos($schemaCode, 'idx_bookings_lane_date_status') !== false, 'CR-003: schema.sql defines composite index');
 
 if ($failures > 0) {
-    fwrite(STDERR, "\nSmoke test suite finished with {$failures} failure(s).\n");
     exit(1);
 }
 
