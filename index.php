@@ -2,7 +2,7 @@
 require 'config.php';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $email = $_POST['email'];
+    $email = strtolower(trim($_POST['email'] ?? ''));
     $password = $_POST['password'];
 
     // 1. HARDCODED ADMIN CHECK
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     
     // 2. DATABASE CHECK FOR REGULAR USERS
     else {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
+        $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ?");
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
