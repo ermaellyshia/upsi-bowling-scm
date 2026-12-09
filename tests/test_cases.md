@@ -25,3 +25,13 @@
 | **TC-011** | `FR-006` | Admin approve/reject booking | Click Approve or Reject on `pending` booking in `admin_dashboard.php` | Booking `status` updated to `approved` or `rejected` | Pass |
 | **TC-012** | `FR-007` | Admin lane CRUD | Create, edit, and delete lane in `admin_dashboard.php` / `admin_lanes.php` | `lanes` table reflects create, update, and delete operations | Pass |
 | **TC-013** | `NFR-002` | Configuration & syntax validation | Run `php -l` on all PHP files and validate `config/db_config.json` | Zero PHP syntax errors; valid JSON structure | Pass |
+
+
+## v1.1.0 Regression Test Cases (CR-001, CR-002, CR-003)
+
+| Test ID | Related CR | Test Scenario | Steps to Execute | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC-REG-01** | `CR-001` | Login with uppercase & whitespace email | Enter `  Student@UPSI.EDU.MY  ` with valid password in `index.php` | Email is normalized (`strtolower(trim())`) and user logs in successfully | Pass |
+| **TC-REG-02** | `CR-001` | Signup email normalization | Register a new account with mixed-case/padded email in `signup.php` | Email is stored in lowercase without leading/trailing whitespace | Pass |
+| **TC-REG-03** | `CR-002` | Printable QR Booking Pass display | Log in as user, go to My Bookings in `user_dashboard.php`, and click QR Pass button | Printable QR Booking Pass modal/view renders with booking details | Pass |
+| **TC-REG-04** | `CR-003` | Database composite index verification | Inspect `database/schema.sql` and `setup_database.php` | Composite index `idx_bookings_lane_date_status (lane_id, booking_date, status)` exists | Pass |
