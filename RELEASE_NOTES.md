@@ -15,4 +15,6 @@
 ---
 
 ## `v1.1.0` (Planned Post-Baseline Change Releases)
-- Pending execution of Change Requests `CR-001` through `CR-004` via Controlled (`staging`) and Static (`main`) release promotion.
+- `CR-001`: Normalize email input during signup and login; match stored emails case-insensitively.
+- `CR-002`: Add a printable QR Booking Pass to the My Bookings timeline.
+- Pending execution of Change Requests `CR-003` and `CR-004` via Controlled (`staging`) and Static (`main`) release promotion.
