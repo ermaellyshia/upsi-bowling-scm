@@ -122,6 +122,14 @@ $my_bookings->execute([$_SESSION['user_id']]);
         .timeline-item { position: relative; padding-left: 1.5rem; border-left: 2px solid #e2e8f0; padding-bottom: 1.5rem; }
         .timeline-item::before { content: ''; position: absolute; left: -5px; top: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--primary-color); }
         .timeline-item:last-child { border-left: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #bookingPassModal, #bookingPassModal * { visibility: visible; }
+            #bookingPassModal { position: absolute; inset: 0; }
+            #bookingPassModal .modal-dialog { max-width: 100%; margin: 0; }
+            #bookingPassModal .modal-content { border: 0; box-shadow: none; }
+            .booking-pass-actions { display: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -234,6 +242,16 @@ $my_bookings->execute([$_SESSION['user_id']]);
                                                     $badgeClass = $b['status']=='approved' ? 'bg-success' : ($b['status']=='rejected' ? 'bg-danger' : 'bg-warning text-dark');
                                                 ?>
                                                 <span class="badge <?php echo $badgeClass; ?> rounded-pill mb-2"><?php echo ucfirst($b['status']); ?></span>
+                                                <br>
+                                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill mb-2"
+                                                        data-bs-toggle="modal" data-bs-target="#bookingPassModal"
+                                                        data-booking-id="<?php echo htmlspecialchars($b['id'], ENT_QUOTES); ?>"
+                                                        data-lane="<?php echo htmlspecialchars($b['lane_name'], ENT_QUOTES); ?>"
+                                                        data-date="<?php echo htmlspecialchars(date('F j, Y', strtotime($b['booking_date'])), ENT_QUOTES); ?>"
+                                                        data-time="<?php echo htmlspecialchars(date('g:i A', strtotime($b['start_time'])) . ' - ' . date('g:i A', strtotime($b['end_time'])), ENT_QUOTES); ?>"
+                                                        data-status="<?php echo htmlspecialchars(ucfirst($b['status']), ENT_QUOTES); ?>">
+                                                    <i class="bi bi-qr-code me-1"></i>Booking Pass
+                                                </button>
                                                 
                                                 <?php if($b['status'] == 'pending' || $b['status'] == 'approved'): ?>
                                                     <br>
@@ -253,6 +271,32 @@ $my_bookings->execute([$_SESSION['user_id']]);
                             </div>
                         <?php endif; ?>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Pass Modal -->
+    <div class="modal fade" id="bookingPassModal" tabindex="-1" aria-labelledby="bookingPassTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header booking-pass-actions border-0">
+                    <h5 class="modal-title fw-bold">Booking Pass</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center p-4">
+                    <h5 id="bookingPassTitle" class="fw-bold text-primary-custom">UPSI Bowling Booking Pass</h5>
+                    <div id="bookingPassQr" class="d-flex justify-content-center my-3" aria-label="Booking QR code"></div>
+                    <div class="text-start mx-auto" style="max-width: 18rem;">
+                        <div><strong>Booking:</strong> <span id="passBookingId"></span></div>
+                        <div><strong>Lane:</strong> <span id="passLane"></span></div>
+                        <div><strong>Date:</strong> <span id="passDate"></span></div>
+                        <div><strong>Time:</strong> <span id="passTime"></span></div>
+                        <div><strong>Status:</strong> <span id="passStatus"></span></div>
+                    </div>
+                </div>
+                <div class="modal-footer booking-pass-actions border-0 justify-content-center">
+                    <button type="button" class="btn btn-primary rounded-pill" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print Pass</button>
                 </div>
             </div>
         </div>
@@ -334,11 +378,36 @@ $my_bookings->execute([$_SESSION['user_id']]);
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         function setBookingData(id, name) {
             document.getElementById('modalLaneId').value = id;
             document.getElementById('modalLaneName').innerText = name;
         }
+
+        document.getElementById('bookingPassModal').addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const booking = {
+                id: button.dataset.bookingId,
+                lane: button.dataset.lane,
+                date: button.dataset.date,
+                time: button.dataset.time,
+                status: button.dataset.status
+            };
+            document.getElementById('passBookingId').textContent = '#' + booking.id;
+            document.getElementById('passLane').textContent = booking.lane;
+            document.getElementById('passDate').textContent = booking.date;
+            document.getElementById('passTime').textContent = booking.time;
+            document.getElementById('passStatus').textContent = booking.status;
+
+            const qr = document.getElementById('bookingPassQr');
+            qr.replaceChildren();
+            if (window.QRCode) {
+                new QRCode(qr, { text: JSON.stringify(booking), width: 200, height: 200 });
+            } else {
+                qr.textContent = 'QR code unavailable. Reload to try again.';
+            }
+        });
     </script>
 </body>
 </html>
